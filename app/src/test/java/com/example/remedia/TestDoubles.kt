@@ -191,3 +191,27 @@ internal class FakeMedicamentosApi : MedicamentosApi {
         return ventaLibreHandler()
     }
 }
+
+internal class FakeSerperImageSearchApi : com.example.remedia.data.api.SerperImageSearchApi {
+    var handler: suspend (String) -> com.example.remedia.data.dto.SerperImagenesRespuesta =
+        { com.example.remedia.data.dto.SerperImagenesRespuesta() }
+    var ultimaConsulta: String? = null
+    var ultimaKey: String? = null
+
+    override suspend fun buscarImagenes(
+        key: String,
+        peticion: com.example.remedia.data.dto.SerperImagenesPeticion
+    ): com.example.remedia.data.dto.SerperImagenesRespuesta {
+        ultimaKey = key
+        ultimaConsulta = peticion.q
+        return handler(peticion.q)
+    }
+
+    fun responder(vararg urls: String) {
+        handler = {
+            com.example.remedia.data.dto.SerperImagenesRespuesta(
+                images = urls.map { com.example.remedia.data.dto.SerperImagen(imageUrl = it) }
+            )
+        }
+    }
+}
