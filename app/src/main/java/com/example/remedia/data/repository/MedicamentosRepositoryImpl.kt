@@ -74,7 +74,8 @@ internal fun candidatosDeBusqueda(texto: String): List<String> =
 class MedicamentosRepositoryImpl(
     private val api: MedicamentosApi = RetrofitClient.api,
     private val normalizador: NormalizadorConsulta = NormalizadorHeuristico,
-    private val enriquecedor: EnriquecedorFicha = EnriquecedorFichaVacio
+    private val enriquecedor: EnriquecedorFicha = EnriquecedorFichaVacio,
+    private val buscadorImagenes: BuscadorImagenes = BuscadorImagenesVacio
 ) : MedicamentosRepository {
 
     /** Una sola carga del catálogo de venta libre por proceso, sin peticiones N+1. */
@@ -217,8 +218,22 @@ class MedicamentosRepositoryImpl(
                     FichaEnriquecida() // La ficha sigue funcionando sin IA.
                 }
             }
+            // Búsqueda de imagen real, independiente de lo que "proponga" Gemini
+            // (que puede alucinar una URL que no existe): si Google Custom Search
+            // no está configurado o no encuentra nada, se cae a lo que haya
+            // sugerido la ficha enriquecida.
+            val imagenesDiferidas = async {
+                try {
+                    buscadorImagenes.buscar(base)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    emptyList()
+                }
+            }
 
             val ficha = fichaDiferida.await()
+            val imagenesReales = imagenesDiferidas.await()
 
             base.copy(
                 precioMaximo = precioDiferido.await(),
@@ -227,7 +242,7 @@ class MedicamentosRepositoryImpl(
                 paraQueSirveIA = ficha.paraQueSirve != null,
                 comoTomar = ficha.comoTomar ?: base.comoTomar,
                 comoTomarIA = ficha.comoTomar != null,
-                imagenes = ficha.imagenes
+                imagenes = imagenesReales.ifEmpty { ficha.imagenes }
             )
         }
     }
