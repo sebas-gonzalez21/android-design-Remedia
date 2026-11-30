@@ -9,9 +9,7 @@ val localProps = Properties().apply {
 fun String.paraBuildConfig(): String = replace("\\", "\\\\").replace("\"", "\\\"")
 
 fun propiedad(nombre: String, defecto: String = ""): String =
-    localProps.getProperty(nombre, defecto).takeIf { it.isNotBlank() }
-        ?: defecto
-        .paraBuildConfig()
+    (localProps.getProperty(nombre, defecto).takeIf { it.isNotBlank() } ?: defecto).paraBuildConfig()
 
 plugins {
     alias(libs.plugins.android.application)
@@ -38,7 +36,7 @@ android {
         buildConfigField("String", "SOCRATA_KEY_SECRET", "\"${propiedad("SOCRATA_KEY_SECRET")}\"")
 
         // Gemini es OPCIONAL: sin GEMINI_API_KEY la app usa solo el normalizador
-        // heurÃ­stico y no hace ninguna peticiÃ³n extra.
+        // heurístico y no hace ninguna petición extra.
         buildConfigField("String", "GEMINI_API_KEY", "\"${propiedad("GEMINI_API_KEY")}\"")
         buildConfigField(
             "String",

@@ -223,7 +223,7 @@ private fun DialogoRecordatorio(
 
     val fechaUtc = fechaState.selectedDateMillis ?: hoyUtc
     val inicio = ConstructorEventoCalendario.combinar(fechaUtc, horaState.hour, horaState.minute, zona)
-    val locale = Locale("es", "CO")
+    val locale = Locale.forLanguageTag("es-CO")
     val textoFecha = SimpleDateFormat("EEE d 'de' MMM yyyy", locale)
         .apply { timeZone = TimeZone.getTimeZone("UTC") }.format(fechaUtc)
     val textoHora = SimpleDateFormat("h:mm a", locale).apply { timeZone = zona }.format(inicio)
