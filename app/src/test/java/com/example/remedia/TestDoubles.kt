@@ -6,6 +6,8 @@ import com.example.remedia.data.dto.GeminiContenido
 import com.example.remedia.data.dto.GeminiParte
 import com.example.remedia.data.dto.GeminiRequest
 import com.example.remedia.data.dto.GeminiRespuesta
+import com.example.remedia.data.dto.GoogleImageItem
+import com.example.remedia.data.dto.GoogleImageSearchRespuesta
 import com.example.remedia.data.dto.MedicamentoDto
 import com.example.remedia.data.dto.PrecioDto
 import com.example.remedia.data.local.RecientesDataSource
@@ -118,6 +120,27 @@ internal class FakeGeminiApi : GeminiApi {
                 )
             )
         )
+    }
+}
+
+internal class FakeGoogleImageSearchApi : com.example.remedia.data.api.GoogleImageSearchApi {
+    var handler: suspend (String) -> GoogleImageSearchRespuesta = { GoogleImageSearchRespuesta() }
+    var ultimaConsulta: String? = null
+
+    override suspend fun buscarImagenes(
+        key: String,
+        cx: String,
+        consulta: String,
+        searchType: String,
+        num: Int,
+        safe: String
+    ): GoogleImageSearchRespuesta {
+        ultimaConsulta = consulta
+        return handler(consulta)
+    }
+
+    fun responder(vararg urls: String) {
+        handler = { GoogleImageSearchRespuesta(items = urls.map { GoogleImageItem(link = it) }) }
     }
 }
 

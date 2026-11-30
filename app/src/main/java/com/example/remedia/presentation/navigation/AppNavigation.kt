@@ -13,6 +13,9 @@ import com.example.remedia.BuildConfig
 import com.example.remedia.data.local.RecientesDataStore
 import com.example.remedia.data.local.RecientesDataSource
 import com.example.remedia.data.network.GeminiClient
+import com.example.remedia.data.network.GoogleImageSearchClient
+import com.example.remedia.data.repository.BuscadorImagenesGoogle
+import com.example.remedia.data.repository.BuscadorImagenesVacio
 import com.example.remedia.data.repository.EnriquecedorFichaGemini
 import com.example.remedia.data.repository.EnriquecedorFichaVacio
 import com.example.remedia.data.repository.MedicamentosRepository
@@ -60,6 +63,15 @@ fun AppNavigation(
                 )
             } else {
                 EnriquecedorFichaVacio
+            },
+            buscadorImagenes = if (GoogleImageSearchClient.habilitado) {
+                BuscadorImagenesGoogle(
+                    api = GoogleImageSearchClient.api,
+                    key = BuildConfig.GOOGLE_SEARCH_API_KEY,
+                    cx = BuildConfig.GOOGLE_SEARCH_CX
+                )
+            } else {
+                BuscadorImagenesVacio
             }
         )
     }
