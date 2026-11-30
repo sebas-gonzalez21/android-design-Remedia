@@ -72,6 +72,7 @@ fun ResultadosScreen(
 ) {
     LaunchedEffect(consulta, contexto) { viewModel.buscar(consulta, contexto) }
     val estado by viewModel.resultados.collectAsStateWithLifecycle()
+    val sugerencias by viewModel.sugerencias.collectAsStateWithLifecycle()
     var textoBusqueda by rememberSaveable { mutableStateOf(consulta) }
     var filtro by rememberSaveable { mutableStateOf(Filtro.TODOS) }
     val listaState = rememberSaveable(saver = ListaStateSaver) { LazyListState(0, 0) }
@@ -111,11 +112,19 @@ fun ResultadosScreen(
 
                 BuscadorBar(
                     texto = textoBusqueda,
-                    onTextoChange = { textoBusqueda = it },
+                    onTextoChange = {
+                        textoBusqueda = it
+                        viewModel.escribir(it)
+                    },
                     onBuscar = {
                         if (textoBusqueda.isNotBlank()) onNuevaBusqueda(textoBusqueda.trim())
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    sugerencias = sugerencias,
+                    onSugerenciaClick = { sugerencia ->
+                        viewModel.limpiarSugerencias()
+                        onMedicamentoClick(sugerencia.expediente)
+                    }
                 )
 
                 Spacer(Modifier.height(12.dp))

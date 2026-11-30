@@ -11,6 +11,7 @@ import com.example.remedia.data.dto.PrecioDto
 import com.example.remedia.data.local.RecientesDataSource
 
 import com.example.remedia.data.model.Medicamento
+import com.example.remedia.data.model.Sugerencia
 import com.example.remedia.data.repository.MedicamentosRepository
 import com.example.remedia.data.api.MedicamentosApi
 import kotlinx.coroutines.flow.Flow
@@ -51,9 +52,11 @@ internal fun dtoDePrueba(
 internal class FakeMedicamentosRepository : MedicamentosRepository {
     var buscarHandler: suspend (String, String) -> List<Medicamento> = { _, _ -> emptyList() }
     var detalleHandler: suspend (String) -> Medicamento? = { null }
+    var sugerirHandler: suspend (String) -> List<Sugerencia> = { emptyList() }
     val consultas = mutableListOf<String>()
     val contextos = mutableListOf<String>()
     val expedientes = mutableListOf<String>()
+    val sugerenciasTexto = mutableListOf<String>()
 
     override suspend fun buscar(texto: String, contexto: String): List<Medicamento> {
         consultas += texto
@@ -64,6 +67,11 @@ internal class FakeMedicamentosRepository : MedicamentosRepository {
     override suspend fun cargarDetalle(expediente: String): Medicamento? {
         expedientes += expediente
         return detalleHandler(expediente)
+    }
+
+    override suspend fun sugerir(texto: String): List<Sugerencia> {
+        sugerenciasTexto += texto
+        return sugerirHandler(texto)
     }
 }
 

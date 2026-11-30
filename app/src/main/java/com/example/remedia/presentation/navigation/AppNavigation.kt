@@ -84,7 +84,8 @@ fun AppNavigation(
             InicioScreen(
                 viewModel = busquedaViewModel,
                 onBuscar = { consulta -> navController.navigate(Destination.Resultados(consulta)) },
-                onEscanear = { navController.navigate(Destination.Escaner) }
+                onEscanear = { navController.navigate(Destination.Escaner) },
+                onSugerenciaClick = { expediente -> navController.navigate(Destination.Detalle(expediente)) }
             )
         }
 
