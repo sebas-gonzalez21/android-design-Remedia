@@ -155,7 +155,10 @@ fun EscanerScreen(
                 .addOnSuccessListener { resultado ->
                     viewModel.onTextoReconocido(resultado.textBlocks.map { bloque -> bloque.text })
                 }
-                .addOnFailureListener { error -> viewModel.onCamaraError(error.message) }
+                // Un frame que ML Kit no pudo leer no es un error de cámara: se
+                // ignora y se sigue con el siguiente. Antes un solo fallo dejaba
+                // el escáner en "No se pudo abrir la cámara" para siempre.
+                .addOnFailureListener { }
                 // Sin cerrar el ImageProxy, CameraX deja de entregar frames.
                 .addOnCompleteListener { imagen.close() }
         }
@@ -292,6 +295,7 @@ fun EscanerScreen(
                 estado = estado,
                 textoVista = textoDetectado,
                 onUsarTexto = onUsarTexto,
+                onEscanearOtra = viewModel::reiniciar,
                 onReintentar = {
                     viewModel.reiniciar()
                     if (permisoConcedido) {
@@ -475,6 +479,7 @@ private fun ResultadoEscaneo(
     estado: EstadoUi<TextoEscaneado>,
     textoVista: String,
     onUsarTexto: (TextoEscaneado) -> Unit,
+    onEscanearOtra: () -> Unit,
     onReintentar: () -> Unit
 ) {
     when (estado) {
@@ -510,6 +515,9 @@ private fun ResultadoEscaneo(
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
+            }
+            TextButton(onClick = onEscanearOtra) {
+                Text("Escanear otra caja", color = TealSoft, fontSize = 12.sp)
             }
         }
 

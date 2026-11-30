@@ -120,4 +120,23 @@ class EscanerViewModelTest {
         assertEquals("Aspirina 100 mg", exito.datos.consulta)
         assertTrue(exito.datos.contexto.contains("MEDCANERTS"))
     }
+
+    @Test
+    fun `al cambiar de caja el escaner lee el nombre nuevo`() {
+        viewModel.onTextoReconocido(listOf("DOLEX AVANZADO"))
+        assertEquals("DOLEX AVANZADO", viewModel.textoDetectado.value)
+
+        // Segunda caja: "ASPIRINA" tiene menos puntaje, pero DOLEX ya no se ve.
+        repeat(4) { viewModel.onTextoReconocido(listOf("ASPIRINA 100 MG")) }
+
+        assertEquals("ASPIRINA", viewModel.textoDetectado.value)
+    }
+
+    @Test
+    fun `si el nombre sigue en camara no se cambia por otro peor`() {
+        viewModel.onTextoReconocido(listOf("DOLEX AVANZADO"))
+        repeat(10) { viewModel.onTextoReconocido(listOf("DOLEX AVANZADO", "ACETAMINOFEN")) }
+
+        assertEquals("DOLEX AVANZADO", viewModel.textoDetectado.value)
+    }
 }

@@ -94,7 +94,6 @@ fun AppNavigation(
     }
     val busquedaViewModel: BusquedaViewModel = viewModel(factory = factory)
     val detalleViewModel: DetalleViewModel = viewModel(factory = factory)
-    val escanerViewModel: EscanerViewModel = viewModel()
 
     NavHost(
         navController = navController,
@@ -111,6 +110,10 @@ fun AppNavigation(
         }
 
         composable<Destination.Escaner> {
+            // ViewModel atado a ESTA entrada de navegación: cada vez que se abre
+            // el escáner empieza limpio. Antes era compartido por toda la app y
+            // se quedaba con la lectura (y el estado "confirmado") de la primera caja.
+            val escanerViewModel: EscanerViewModel = viewModel()
             EscanerScreen(
                 viewModel = escanerViewModel,
                 onVolver = { navController.popBackStack() },

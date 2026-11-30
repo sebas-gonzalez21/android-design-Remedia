@@ -1,5 +1,7 @@
 package com.example.remedia.presentation.screens
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -164,6 +167,32 @@ fun DetalleScreen(
                         indice = 2,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     ) {
+                        med.frecuencia?.let { frecuencia ->
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = TealPrimary.copy(alpha = 0.1f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Schedule,
+                                        contentDescription = null,
+                                        tint = TealPrimary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = frecuencia,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = TealPrimary
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                        }
                         if (med.comoTomarIA) {
                             Text(
                                 text = "EXPLICACIÓN GENERADA CON IA",
@@ -342,6 +371,7 @@ fun DetalleScreen(
 
 @Composable
 private fun Cabecera(med: Medicamento, onVolver: () -> Unit) {
+    val context = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -367,7 +397,7 @@ private fun Cabecera(med: Medicamento, onVolver: () -> Unit) {
             )
             Text(text = "  •  Ficha técnica", fontSize = 12.sp, color = TextoSecundario)
             Spacer(Modifier.weight(1f))
-            BotonCircular(onClick = { }) {
+            BotonCircular(onClick = { compartirMedicamento(context, med) }) {
                 Icon(
                     imageVector = Icons.Outlined.Share,
                     contentDescription = "Compartir",
@@ -572,4 +602,30 @@ private fun BarraEquivalentes(onClick: () -> Unit, extra: @Composable RowScope.(
             extra()
         }
     }
+}
+/** Abre el menú de compartir de Android (WhatsApp, correo, etc.) con la ficha en texto. */
+private fun compartirMedicamento(context: Context, med: Medicamento) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, med.nombre)
+        putExtra(Intent.EXTRA_TEXT, textoParaCompartir(med))
+    }
+    context.startActivity(Intent.createChooser(intent, "Compartir medicamento"))
+}
+
+internal fun textoParaCompartir(med: Medicamento): String = buildString {
+    appendLine("💊 ${med.nombre}")
+    appendLine("Laboratorio: ${med.laboratorio}")
+    if (med.principiosActivos.isNotEmpty()) {
+        appendLine("Principio activo: ${med.principiosActivos.joinToString(", ")}")
+    }
+    appendLine(if (med.ventaLibre) "Venta libre" else "Requiere fórmula médica")
+    appendLine()
+    appendLine("¿Para qué sirve? ${med.paraQueSirve}")
+    med.frecuencia?.let { appendLine("¿Cada cuánto? $it") }
+    if (med.comoTomar != "No especificado") appendLine("¿Cómo se toma? ${med.comoTomar}")
+    med.precioMaximo?.let { appendLine("Precio máximo regulado: $it") }
+    appendLine("Registro INVIMA: ${med.registroInvima}")
+    appendLine()
+    append("Información general: sigue siempre la indicación de tu médico o farmacéutico. — Remedia")
 }

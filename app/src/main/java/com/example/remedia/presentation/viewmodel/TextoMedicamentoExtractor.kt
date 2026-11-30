@@ -71,6 +71,13 @@ internal object TextoMedicamentoExtractor {
         }
     }
 
+    /** True si el nombre [nombre] (ya normalizado) aparece en lo que lee la cámara. */
+    fun contiene(textos: List<String>, nombre: String): Boolean {
+        val buscado = normalizar(nombre)
+        if (buscado.isBlank()) return false
+        return textos.any { normalizar(it).contains(buscado) }
+    }
+
     private fun analizar(texto: String): Candidato {
         val normalizado = normalizar(texto)
         if (normalizado.isBlank() || normalizado.length > 120) return Candidato("", 0)

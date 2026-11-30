@@ -21,6 +21,7 @@ import java.net.URI
 data class FichaEnriquecida(
     val paraQueSirve: String? = null,
     val comoTomar: String? = null,
+    val frecuencia: String? = null,
     val imagenes: List<String> = emptyList()
 )
 
@@ -56,7 +57,7 @@ class EnriquecedorFichaGemini(
                 contents = listOf(GeminiContenido(parts = listOf(GeminiParte(prompt(medicamento))))),
                 generationConfig = GeminiConfiguracion(
                     temperature = 0.2,
-                    maxOutputTokens = 450
+                    maxOutputTokens = 500
                 )
             )
             val crudo = api.generar(modelo, clave, cuerpo)
@@ -76,6 +77,9 @@ class EnriquecedorFichaGemini(
                 comoTomar = objeto["comoTomar"]
                     ?.takeIf { it.isJsonPrimitive }?.asString
                     ?.let(::limpiarTexto),
+                frecuencia = objeto["frecuencia"]
+                    ?.takeIf { it.isJsonPrimitive }?.asString
+                    ?.let(::limpiarFrecuencia),
                 imagenes = objeto["imagenes"]
                     ?.takeIf { it.isJsonArray }?.asJsonArray
                     ?.mapNotNull { it.takeIf { valor -> valor.isJsonPrimitive }?.asString }
@@ -98,8 +102,13 @@ class EnriquecedorFichaGemini(
         qué sirve el producto, cómo se toma de forma general y propone URL públicas
         donde se vea su envase.
 
-        Devuelve SOLO un objeto JSON con exactamente tres claves:
-        {"paraQueSirve": "texto de 1 a 3 frases", "comoTomar": "texto de 1 a 3 frases", "imagenes": ["URL https", ...]}
+        Devuelve SOLO un objeto JSON con exactamente cuatro claves:
+        {"paraQueSirve": "texto de 1 a 3 frases", "comoTomar": "texto de 1 a 3 frases", "frecuencia": "texto corto", "imagenes": ["URL https", ...]}
+
+        Reglas para "frecuencia": cada cuánto se toma HABITUALMENTE, en máximo 6
+        palabras y empezando por "Cada" o "Una vez" (ejemplos: "Cada 8 horas",
+        "Cada 12 horas", "Una vez al día", "Cada 6 horas si hay dolor"). Si no lo
+        sabes con seguridad, devuelve una cadena vacía.
 
         Reglas para "comoTomar": describe la vía de administración (oral, tópica, etc.)
         y la frecuencia habitual EN TÉRMINOS GENERALES (por ejemplo "suele tomarse
@@ -128,6 +137,18 @@ class EnriquecedorFichaGemini(
                 !it.startsWith("{") &&
                 !it.equals("No especificado", ignoreCase = true)
         }
+
+    /** Frecuencia corta tipo "Cada 8 horas"; descarta frases largas o vacías. */
+    private fun limpiarFrecuencia(texto: String): String? = texto
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .trimEnd('.')
+        .takeIf {
+            it.length in 5..50 &&
+                !it.contains("http", ignoreCase = true) &&
+                !it.equals("No especificado", ignoreCase = true)
+        }
+        ?.replaceFirstChar { it.uppercase() }
 
     private fun urlValida(url: String): Boolean = runCatching {
         val uri = URI(url)

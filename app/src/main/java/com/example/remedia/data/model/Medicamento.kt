@@ -20,6 +20,8 @@ data class Medicamento(
     /** Forma de uso general (vía, frecuencia orientativa): solo la rellena Gemini. */
     val comoTomar: String = "No especificado",
     val comoTomarIA: Boolean = false,
+    /** Frecuencia habitual corta, p. ej. "Cada 8 horas". Solo la rellena Gemini. */
+    val frecuencia: String? = null,
     /** URLs propuestas por Gemini; la pantalla solo muestra una si responde una imagen. */
     val imagenes: List<String> = emptyList(),
     val principiosActivos: List<String>,
