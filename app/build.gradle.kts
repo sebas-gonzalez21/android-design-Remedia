@@ -50,6 +50,11 @@ android {
             "GEMINI_BASE_URL",
             "\"${propiedad("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/")}\""
         )
+
+        // Tambien OPCIONAL: sin estas dos, la ficha simplemente no busca foto real
+        // (se queda con el placeholder "Imagen no disponible").
+        buildConfigField("String", "GOOGLE_SEARCH_API_KEY", "\"${propiedad("GOOGLE_SEARCH_API_KEY")}\"")
+        buildConfigField("String", "GOOGLE_SEARCH_CX", "\"${propiedad("GOOGLE_SEARCH_CX")}\"")
     }
 
     buildTypes {

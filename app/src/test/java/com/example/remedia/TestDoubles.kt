@@ -6,11 +6,14 @@ import com.example.remedia.data.dto.GeminiContenido
 import com.example.remedia.data.dto.GeminiParte
 import com.example.remedia.data.dto.GeminiRequest
 import com.example.remedia.data.dto.GeminiRespuesta
+import com.example.remedia.data.dto.GoogleImageItem
+import com.example.remedia.data.dto.GoogleImageSearchRespuesta
 import com.example.remedia.data.dto.MedicamentoDto
 import com.example.remedia.data.dto.PrecioDto
 import com.example.remedia.data.local.RecientesDataSource
 
 import com.example.remedia.data.model.Medicamento
+import com.example.remedia.data.model.Sugerencia
 import com.example.remedia.data.repository.MedicamentosRepository
 import com.example.remedia.data.api.MedicamentosApi
 import kotlinx.coroutines.flow.Flow
@@ -51,9 +54,11 @@ internal fun dtoDePrueba(
 internal class FakeMedicamentosRepository : MedicamentosRepository {
     var buscarHandler: suspend (String, String) -> List<Medicamento> = { _, _ -> emptyList() }
     var detalleHandler: suspend (String) -> Medicamento? = { null }
+    var sugerirHandler: suspend (String) -> List<Sugerencia> = { emptyList() }
     val consultas = mutableListOf<String>()
     val contextos = mutableListOf<String>()
     val expedientes = mutableListOf<String>()
+    val sugerenciasTexto = mutableListOf<String>()
 
     override suspend fun buscar(texto: String, contexto: String): List<Medicamento> {
         consultas += texto
@@ -64,6 +69,11 @@ internal class FakeMedicamentosRepository : MedicamentosRepository {
     override suspend fun cargarDetalle(expediente: String): Medicamento? {
         expedientes += expediente
         return detalleHandler(expediente)
+    }
+
+    override suspend fun sugerir(texto: String): List<Sugerencia> {
+        sugerenciasTexto += texto
+        return sugerirHandler(texto)
     }
 }
 
@@ -110,6 +120,27 @@ internal class FakeGeminiApi : GeminiApi {
                 )
             )
         )
+    }
+}
+
+internal class FakeGoogleImageSearchApi : com.example.remedia.data.api.GoogleImageSearchApi {
+    var handler: suspend (String) -> GoogleImageSearchRespuesta = { GoogleImageSearchRespuesta() }
+    var ultimaConsulta: String? = null
+
+    override suspend fun buscarImagenes(
+        key: String,
+        cx: String,
+        consulta: String,
+        searchType: String,
+        num: Int,
+        safe: String
+    ): GoogleImageSearchRespuesta {
+        ultimaConsulta = consulta
+        return handler(consulta)
+    }
+
+    fun responder(vararg urls: String) {
+        handler = { GoogleImageSearchRespuesta(items = urls.map { GoogleImageItem(link = it) }) }
     }
 }
 

@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.remedia.data.local.RecientesDataSource
 import com.example.remedia.data.model.Medicamento
+import com.example.remedia.data.model.Sugerencia
 import com.example.remedia.data.repository.MedicamentosRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +36,10 @@ class BusquedaViewModel(
     private val _resultados = MutableStateFlow<EstadoUi<List<Medicamento>>>(EstadoUi.Vacio)
     val resultados: StateFlow<EstadoUi<List<Medicamento>>> = _resultados.asStateFlow()
 
+    private val _sugerencias = MutableStateFlow<List<Sugerencia>>(emptyList())
+    val sugerencias: StateFlow<List<Sugerencia>> = _sugerencias.asStateFlow()
+    private var sugerirJob: Job? = null
+
     init {
         viewModelScope.launch {
             val guardados = try {
@@ -58,6 +64,7 @@ class BusquedaViewModel(
     fun buscar(texto: String, contexto: String = "", forzar: Boolean = false) {
         val consulta = texto.trim()
         if (consulta.isBlank()) return
+        limpiarSugerencias()
 
         // Cancelar siempre, también en aciertos de caché: una búsqueda anterior
         // todavía en vuelo no debe pisar el estado que acabamos de restaurar.
@@ -87,6 +94,36 @@ class BusquedaViewModel(
         }
     }
 
+    /**
+     * Se llama en cada tecla del buscador (Inicio y Resultados). Espera
+     * [DEBOUNCE_MS] sin que el usuario vuelva a escribir antes de pedirle
+     * sugerencias a la API, para no lanzar una petición por letra.
+     */
+    fun escribir(texto: String) {
+        sugerirJob?.cancel()
+        val consulta = texto.trim()
+        if (consulta.length < 2) {
+            _sugerencias.value = emptyList()
+            return
+        }
+        sugerirJob = viewModelScope.launch {
+            delay(DEBOUNCE_MS)
+            val lista = try {
+                repository.sugerir(consulta)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }
+            _sugerencias.value = lista
+        }
+    }
+
+    fun limpiarSugerencias() {
+        sugerirJob?.cancel()
+        _sugerencias.value = emptyList()
+    }
+
     private fun registrarReciente(texto: String) {
         huboBusqueda = true
         historial.remove(texto)
@@ -108,10 +145,12 @@ class BusquedaViewModel(
 
     override fun onCleared() {
         buscarJob?.cancel()
+        sugerirJob?.cancel()
         super.onCleared()
     }
 
     private companion object {
         const val MAX_RECIENTES = 10
+        const val DEBOUNCE_MS = 300L
     }
 }
