@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.remedia.presentation.components.BotonCircular
+import com.example.remedia.presentation.components.BotonRecordatorio
 import com.example.remedia.presentation.components.EstadoChip
 import com.example.remedia.presentation.components.EstadoContenido
 import com.example.remedia.presentation.components.ImagenProducto
@@ -99,7 +101,8 @@ fun DetalleScreen(
             if (estadoActual is EstadoUi.Exito) {
                 val med = estadoActual.datos
                 BarraEquivalentes(
-                    onClick = { onVerEquivalentes(med.principiosActivos.firstOrNull() ?: med.nombre) }
+                    onClick = { onVerEquivalentes(med.principiosActivos.firstOrNull() ?: med.nombre) },
+                    extra = { BotonRecordatorio(med = med) }
                 )
             }
         }
@@ -494,7 +497,7 @@ private fun TarjetaSeccion(
 }
 
 @Composable
-private fun BarraEquivalentes(onClick: () -> Unit) {
+private fun BarraEquivalentes(onClick: () -> Unit, extra: @Composable RowScope.() -> Unit = {}) {
     Surface(color = Superficie, shadowElevation = 8.dp) {
         Row(
             modifier = Modifier
@@ -531,6 +534,7 @@ private fun BarraEquivalentes(onClick: () -> Unit) {
                     )
                 }
             }
+            extra()
         }
     }
 }
