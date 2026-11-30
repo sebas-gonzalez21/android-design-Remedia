@@ -36,7 +36,26 @@ class RecordatoriosRepositoryImpl(
         } catch (e: CancellationException) {
             throw e
         } catch (e: HttpException) {
-            throw RecordatorioException(mensajeParaCodigo(e.code()))
+            // Conserva el mensaje que devuelve Google para identificar la causa real
+            // (por ejemplo: permiso insuficiente, API deshabilitada o datos inválidos).
+            val detalleGoogle = runCatching {
+                e.response()?.errorBody()?.string()
+                    ?.let { cuerpo ->
+                        org.json.JSONObject(cuerpo)
+                            .optJSONObject("error")
+                            ?.optString("message")
+                            ?.takeIf { it.isNotBlank() }
+                    }
+            }.getOrNull()
+
+            val mensaje = buildString {
+                append(mensajeParaCodigo(e.code()))
+                append(" (código ").append(e.code()).append(")")
+                if (detalleGoogle != null) {
+                    append("\nDetalle de Google: ").append(detalleGoogle)
+                }
+            }
+            throw RecordatorioException(mensaje)
         } catch (e: IOException) {
             throw RecordatorioException("Sin conexión. Revisa tu internet e inténtalo de nuevo.")
         }

@@ -191,7 +191,9 @@ private fun mensajeDeFallo(e: Exception): String =
     } else if (e is ApiException && e.statusCode == CommonStatusCodes.CANCELED) {
         "Cancelaste el permiso de Google Calendar."
     } else {
-        "No se pudo obtener el permiso de Google. Inténtalo de nuevo."
+        val codigo = if (e is ApiException) " (código ${e.statusCode})" else ""
+        val detalle = e.message?.takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty()
+        "No se pudo obtener el permiso de Google$codigo$detalle. Inténtalo de nuevo."
     }
 
 private val AVISOS = listOf(0 to "Al momento", 60 to "1 hora antes", 1440 to "1 día antes", 4320 to "3 días antes")
