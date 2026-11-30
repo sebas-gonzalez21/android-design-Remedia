@@ -14,7 +14,9 @@ import com.example.remedia.data.local.RecientesDataStore
 import com.example.remedia.data.local.RecientesDataSource
 import com.example.remedia.data.network.GeminiClient
 import com.example.remedia.data.network.GoogleImageSearchClient
+import com.example.remedia.data.network.SerperImageSearchClient
 import com.example.remedia.data.repository.BuscadorImagenesGoogle
+import com.example.remedia.data.repository.BuscadorImagenesSerper
 import com.example.remedia.data.repository.BuscadorImagenesVacio
 import com.example.remedia.data.repository.EnriquecedorFichaGemini
 import com.example.remedia.data.repository.EnriquecedorFichaVacio
@@ -64,7 +66,14 @@ fun AppNavigation(
             } else {
                 EnriquecedorFichaVacio
             },
-            buscadorImagenes = if (GoogleImageSearchClient.habilitado) {
+            // Serper primero (funciona con cuentas nuevas); Google Custom Search
+            // queda solo para proyectos viejos que todavía tengan acceso.
+            buscadorImagenes = if (SerperImageSearchClient.habilitado) {
+                BuscadorImagenesSerper(
+                    api = SerperImageSearchClient.api,
+                    key = BuildConfig.SERPER_API_KEY
+                )
+            } else if (GoogleImageSearchClient.habilitado) {
                 BuscadorImagenesGoogle(
                     api = GoogleImageSearchClient.api,
                     key = BuildConfig.GOOGLE_SEARCH_API_KEY,

@@ -55,6 +55,9 @@ android {
         // (se queda con el placeholder "Imagen no disponible").
         buildConfigField("String", "GOOGLE_SEARCH_API_KEY", "\"${propiedad("GOOGLE_SEARCH_API_KEY")}\"")
         buildConfigField("String", "GOOGLE_SEARCH_CX", "\"${propiedad("GOOGLE_SEARCH_CX")}\"")
+        // Fotos reales por Serper (serper.dev, 2.500 busquedas gratis). Si esta,
+        // se usa en vez de Google Custom Search (cerrada a proyectos nuevos).
+        buildConfigField("String", "SERPER_API_KEY", "\"${propiedad("SERPER_API_KEY")}\"")
     }
 
     buildTypes {
