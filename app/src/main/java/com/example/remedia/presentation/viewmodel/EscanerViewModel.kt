@@ -36,9 +36,38 @@ class EscanerViewModel : ViewModel() {
             while (lineasCrudas.size > MAX_LINEAS) lineasCrudas.removeFirst()
         }
 
-        val candidato = TextoMedicamentoExtractor.extraer(textos, _textoDetectado.value)
-        if (candidato != null && candidato != _textoDetectado.value) _textoDetectado.value = candidato
+        val actual = _textoDetectado.value
+        // Mejor candidato de ESTE frame, sin compararlo con lo ya mostrado.
+        val delFrame = TextoMedicamentoExtractor.extraer(textos) ?: return
+
+        if (actual.isBlank() || delFrame == actual) {
+            framesSinActual = 0
+            _textoDetectado.value = delFrame
+            return
+        }
+
+        val elegido = TextoMedicamentoExtractor.extraer(textos, actual)
+        if (elegido != null && elegido != actual) {
+            framesSinActual = 0
+            _textoDetectado.value = elegido
+            return
+        }
+
+        // El nombre anterior "gana" por puntaje, pero si ya no aparece en la
+        // cámara durante varios frames seguidos es porque el usuario cambió de
+        // caja: se acepta la nueva lectura en vez de quedarse pegado al primero.
+        if (TextoMedicamentoExtractor.contiene(textos, actual)) {
+            framesSinActual = 0
+        } else if (++framesSinActual >= FRAMES_PARA_CAMBIAR) {
+            framesSinActual = 0
+            lineasCrudas.clear()
+            lineasCrudas.addAll(utiles)
+            _textoDetectado.value = delFrame
+        }
     }
+
+    /** Frames seguidos en los que el nombre mostrado ya no está en la cámara. */
+    private var framesSinActual = 0
 
     /** El usuario corrige el nombre leído antes de confirmar. */
     fun actualizarTexto(texto: String) {
@@ -87,10 +116,13 @@ class EscanerViewModel : ViewModel() {
     fun reiniciar() {
         _textoDetectado.value = ""
         lineasCrudas.clear()
+        framesSinActual = 0
         _estado.value = EstadoUi.Vacio
     }
 
     private companion object {
         const val MAX_LINEAS = 12
+        /** ~1 segundo de frames del OCR sin ver el nombre anterior. */
+        const val FRAMES_PARA_CAMBIAR = 4
     }
 }

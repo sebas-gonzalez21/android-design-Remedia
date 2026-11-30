@@ -242,6 +242,7 @@ class MedicamentosRepositoryImpl(
                 paraQueSirveIA = ficha.paraQueSirve != null,
                 comoTomar = ficha.comoTomar ?: base.comoTomar,
                 comoTomarIA = ficha.comoTomar != null,
+                frecuencia = ficha.frecuencia ?: base.frecuencia,
                 imagenes = imagenesReales.ifEmpty { ficha.imagenes }
             )
         }
