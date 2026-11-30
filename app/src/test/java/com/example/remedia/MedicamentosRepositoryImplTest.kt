@@ -254,6 +254,7 @@ class MedicamentosRepositoryImplTest {
             enriquecedor = object : EnriquecedorFicha {
                 override suspend fun enriquecer(medicamento: Medicamento) = FichaEnriquecida(
                     paraQueSirve = "Alivia el dolor leve y la fiebre de forma temporal.",
+                    comoTomar = "Via oral cada 8 horas; sigue la indicacion de tu medico.",
                     imagenes = listOf("https://ejemplo.com/caja.png")
                 )
             }
@@ -263,6 +264,8 @@ class MedicamentosRepositoryImplTest {
 
         assertEquals("Alivia el dolor leve y la fiebre de forma temporal.", resultado.paraQueSirve)
         assertTrue(resultado.paraQueSirveIA)
+        assertEquals("Via oral cada 8 horas; sigue la indicacion de tu medico.", resultado.comoTomar)
+        assertTrue(resultado.comoTomarIA)
         assertEquals(listOf("https://ejemplo.com/caja.png"), resultado.imagenes)
         assertEquals("ACETAMINOFEN", resultado.principiosActivos.single())
         assertEquals("No disponible", resultado.registroInvima)
@@ -283,7 +286,74 @@ class MedicamentosRepositoryImplTest {
 
         assertEquals("PARACETAMOL", resultado.paraQueSirve)
         assertEquals(false, resultado.paraQueSirveIA)
+        assertEquals("No especificado", resultado.comoTomar)
+        assertEquals(false, resultado.comoTomarIA)
         assertTrue(resultado.imagenes.isEmpty())
+    }
+
+    @Test
+    fun `sugerir no llama a la api con texto muy corto`() = runTest {
+        val resultado = repository.sugerir("a")
+
+        assertTrue(resultado.isEmpty())
+        assertEquals(0, api.wheresBusqueda.size)
+    }
+
+    @Test
+    fun `sugerir encuentra por prefijo completo en producto o principio activo`() = runTest {
+        api.buscarPorNombreHandler = { where ->
+            if (where == "(upper(producto) like 'ACETAMIN%') OR (upper(principioactivo) like 'ACETAMIN%')") {
+                listOf(dtoDePrueba(expediente = "1", producto = "ACETAMINOFEN GENFAR", principioactivo = "ACETAMINOFEN"))
+            } else {
+                emptyList()
+            }
+        }
+
+        val resultado = repository.sugerir("acetamin")
+
+        assertEquals("ACETAMINOFEN GENFAR", resultado.single().nombre)
+    }
+
+    @Test
+    fun `sugerir tolera un error de tipeo a mitad de palabra`() = runTest {
+        // "acetaminfeno" (typo): el prefijo completo no existe, cae a las 3 primeras letras.
+        api.buscarPorNombreHandler = { where ->
+            when {
+                where.contains("ACETAMINFENO") -> emptyList()
+                where.contains("ACE%") -> listOf(
+                    dtoDePrueba(expediente = "1", producto = "ACEXAMATO DE ZINC", principioactivo = "ACEXAMATO DE ZINC"),
+                    dtoDePrueba(expediente = "2", producto = "DOLEX", principioactivo = "ACETAMINOFEN")
+                )
+                else -> emptyList()
+            }
+        }
+
+        val resultado = repository.sugerir("acetaminfeno")
+
+        assertEquals("DOLEX", resultado.first().nombre)
+    }
+
+    @Test
+    fun `sugerir no reintenta con prefijo corto si el texto ya es de 3 letras o menos`() = runTest {
+        api.buscarPorNombreHandler = { emptyList() }
+
+        repository.sugerir("ace")
+
+        assertEquals(1, api.wheresBusqueda.size)
+    }
+
+    @Test
+    fun `sugerir deduplica por expediente`() = runTest {
+        api.buscarPorNombreHandler = {
+            listOf(
+                dtoDePrueba(expediente = "1", producto = "DOLEX", principioactivo = "ACETAMINOFEN"),
+                dtoDePrueba(expediente = "1", producto = "DOLEX", principioactivo = "CAFEINA")
+            )
+        }
+
+        val resultado = repository.sugerir("dolex")
+
+        assertEquals(1, resultado.size)
     }
 
     private inline fun capture(bloque: () -> Unit): Throwable? = try {

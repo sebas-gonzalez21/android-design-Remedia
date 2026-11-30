@@ -17,6 +17,9 @@ data class Medicamento(
     val paraQueSirve: String,
     /** True cuando el texto fue redactado por Gemini a partir de los datos del CUM. */
     val paraQueSirveIA: Boolean = false,
+    /** Forma de uso general (vía, frecuencia orientativa): solo la rellena Gemini. */
+    val comoTomar: String = "No especificado",
+    val comoTomarIA: Boolean = false,
     /** URLs propuestas por Gemini; la pantalla solo muestra una si responde una imagen. */
     val imagenes: List<String> = emptyList(),
     val principiosActivos: List<String>,
