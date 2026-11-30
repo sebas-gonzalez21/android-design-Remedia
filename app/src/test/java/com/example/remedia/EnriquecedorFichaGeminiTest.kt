@@ -23,6 +23,7 @@ class EnriquecedorFichaGeminiTest {
         api.responder(
             """
             {"paraQueSirve":"  Alivia el dolor leve y la fiebre de forma temporal.  ",
+             "comoTomar":"  Suele tomarse por via oral cada 8 horas; sigue la indicacion de tu medico.  ",
              "imagenes":["https://ejemplo.com/caja.png","http://inseguro.com/caja.png",
                          "https://ejemplo.com/otra.jpg","https://ejemplo.com/caja.png"]}
             """.trimIndent()
@@ -32,13 +33,17 @@ class EnriquecedorFichaGeminiTest {
 
         assertEquals("Alivia el dolor leve y la fiebre de forma temporal.", ficha.paraQueSirve)
         assertEquals(
+            "Suele tomarse por via oral cada 8 horas; sigue la indicacion de tu medico.",
+            ficha.comoTomar
+        )
+        assertEquals(
             listOf("https://ejemplo.com/caja.png", "https://ejemplo.com/otra.jpg"),
             ficha.imagenes
         )
         assertEquals(1, api.llamadas)
         assertEquals("gemini-3.1-flash-lite", api.ultimoModelo)
         assertEquals("CLAVE-DE-PRUEBA", api.ultimaClave)
-        assertEquals(300, api.ultimaPeticion?.generationConfig?.maxOutputTokens)
+        assertEquals(450, api.ultimaPeticion?.generationConfig?.maxOutputTokens)
         assertTrue(
             api.ultimaPeticion?.contents?.first()?.parts?.first()?.text?.contains("DOLEX") == true
         )
@@ -51,6 +56,7 @@ class EnriquecedorFichaGeminiTest {
         val ficha = sinKey.enriquecer(medicamentoDePrueba())
 
         assertNull(ficha.paraQueSirve)
+        assertNull(ficha.comoTomar)
         assertTrue(ficha.imagenes.isEmpty())
         assertEquals(0, api.llamadas)
     }
