@@ -75,9 +75,11 @@ fun InicioScreen(
     viewModel: BusquedaViewModel,
     onBuscar: (String) -> Unit,
     onEscanear: () -> Unit,
-    onReintentar: () -> Unit = {}
+    onReintentar: () -> Unit = {},
+    onSugerenciaClick: (String) -> Unit = {}
 ) {
     val recientes by viewModel.recientes.collectAsStateWithLifecycle()
+    val sugerencias by viewModel.sugerencias.collectAsStateWithLifecycle()
     // Copia local: Kotlin no permite smart cast sobre una propiedad delegada (by).
     val estadoRecientes = recientes
     var texto by remember { mutableStateOf("") }
@@ -128,11 +130,20 @@ fun InicioScreen(
                     )
                     BuscadorBar(
                         texto = texto,
-                        onTextoChange = { texto = it },
+                        onTextoChange = {
+                            texto = it
+                            viewModel.escribir(it)
+                        },
                         onBuscar = { if (texto.isNotBlank()) onBuscar(texto) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 4.dp)
+                            .padding(top = 4.dp),
+                        sugerencias = sugerencias,
+                        onSugerenciaClick = { sugerencia ->
+                            viewModel.limpiarSugerencias()
+                            texto = ""
+                            onSugerenciaClick(sugerencia.expediente)
+                        }
                     )
                 }
             }

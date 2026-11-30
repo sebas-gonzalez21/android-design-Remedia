@@ -3,6 +3,7 @@ package com.example.remedia.data.repository
 import com.example.remedia.data.api.MedicamentosApi
 import com.example.remedia.data.dto.MedicamentoDto
 import com.example.remedia.data.model.Medicamento
+import com.example.remedia.data.model.Sugerencia
 import com.example.remedia.data.network.RetrofitClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
@@ -27,6 +28,12 @@ private val PALABRAS_RUIDO = setOf(
 
 /** Tope de peticiones de respaldo para no castigar la API con texto ruidoso. */
 private const val MAX_CANDIDATOS = 5
+
+private const val SELECT_SUGERENCIA = "expediente,producto,principioactivo"
+private const val LIMITE_SUGERENCIA = 30
+private const val MAX_SUGERENCIAS = 6
+private const val MIN_LARGO_SUGERENCIA = 2
+private const val PREFIJO_TOLERANTE = 3
 
 /** Normaliza acentos, mayúsculas y espacios; se usa para comparar catálogos. */
 internal fun normalizarTexto(texto: String?): String? =
@@ -142,6 +149,50 @@ class MedicamentosRepositoryImpl(
             }
         }
         return emptyList()
+    }
+
+    /**
+     * Sugerencias para el autocompletado. Primero intenta el prefijo completo que
+     * escribió el usuario (rápido, preciso). Si no hay nada y el texto ya tiene
+     * largo suficiente, reintenta solo con las primeras [PREFIJO_TOLERANTE] letras
+     * y ordena por distancia de edición: así "acetaminfeno" (typo a mitad de
+     * palabra) encuentra "ACETAMINOFEN". Un error en las primeras letras no se
+     * recupera: sin eso, el `$where like` no tiene por dónde empezar.
+     */
+    override suspend fun sugerir(texto: String): List<Sugerencia> {
+        val normalizado = normalizarTexto(texto) ?: return emptyList()
+        if (normalizado.length < MIN_LARGO_SUGERENCIA) return emptyList()
+
+        val porPrefijoCompleto = sugerirPorPrefijo(normalizado)
+        val dtos = when {
+            porPrefijoCompleto.isNotEmpty() -> porPrefijoCompleto
+            normalizado.length > PREFIJO_TOLERANTE -> sugerirPorPrefijo(normalizado.take(PREFIJO_TOLERANTE))
+            else -> emptyList()
+        }
+
+        return aMedicamentos(dtos)
+            .map { Sugerencia(it.expediente, it.nombre, it.principiosActivos.firstOrNull()) }
+            .distinctBy { it.expediente }
+            .sortedBy { sugerencia ->
+                val distNombre = distanciaEdicion(normalizado, normalizarTexto(sugerencia.nombre).orEmpty())
+                val distActivo = sugerencia.principioActivo
+                    ?.let { distanciaEdicion(normalizado, normalizarTexto(it).orEmpty()) }
+                    ?: Int.MAX_VALUE
+                minOf(distNombre, distActivo)
+            }
+            .take(MAX_SUGERENCIAS)
+    }
+
+    private suspend fun sugerirPorPrefijo(prefijo: String): List<MedicamentoDto> {
+        val escapado = prefijo.replace("'", "''")
+        val where = "(upper(producto) like '$escapado%') OR (upper(principioactivo) like '$escapado%')"
+        return try {
+            api.buscarPorNombre(where = where, select = SELECT_SUGERENCIA, limit = LIMITE_SUGERENCIA)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 
     override suspend fun cargarDetalle(expediente: String): Medicamento? {
