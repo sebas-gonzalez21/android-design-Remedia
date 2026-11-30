@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Shield
@@ -155,9 +156,43 @@ fun DetalleScreen(
 
                 item {
                     TarjetaSeccion(
+                        icono = Icons.Outlined.Schedule,
+                        titulo = "¿Cómo se toma?",
+                        indice = 2,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    ) {
+                        if (med.comoTomarIA) {
+                            Text(
+                                text = "EXPLICACIÓN GENERADA CON IA",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TealPrimary
+                            )
+                            Spacer(Modifier.height(6.dp))
+                        }
+                        Text(
+                            text = med.comoTomar,
+                            fontSize = 13.sp,
+                            lineHeight = 20.sp,
+                            color = TextoCuerpo
+                        )
+                        if (med.comoTomarIA) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = "Información general: sigue siempre la indicación de tu médico " +
+                                    "o farmacéutico y el inserto del empaque.",
+                                fontSize = 11.sp,
+                                color = TextoSecundario
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    TarjetaSeccion(
                         icono = Icons.Outlined.Science,
                         titulo = "Principios activos",
-                        indice = 2,
+                        indice = 3,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     ) {
                         med.principiosActivos.forEach { principio ->
@@ -206,7 +241,7 @@ fun DetalleScreen(
                     TarjetaSeccion(
                         icono = Icons.Outlined.VerifiedUser,
                         titulo = "Registro INVIMA",
-                        indice = 3,
+                        indice = 4,
                         modifier = Modifier.padding(horizontal = 16.dp),
                         extremo = { EstadoChip(vigente = med.vigente) }
                     ) {
@@ -256,7 +291,7 @@ fun DetalleScreen(
                     TarjetaSeccion(
                         icono = Icons.Outlined.Payments,
                         titulo = "Precio máximo legal",
-                        indice = 4,
+                        indice = 5,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     ) {
                         if (med.precioMaximo != null) {

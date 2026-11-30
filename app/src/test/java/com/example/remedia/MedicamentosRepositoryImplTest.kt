@@ -254,6 +254,7 @@ class MedicamentosRepositoryImplTest {
             enriquecedor = object : EnriquecedorFicha {
                 override suspend fun enriquecer(medicamento: Medicamento) = FichaEnriquecida(
                     paraQueSirve = "Alivia el dolor leve y la fiebre de forma temporal.",
+                    comoTomar = "Via oral cada 8 horas; sigue la indicacion de tu medico.",
                     imagenes = listOf("https://ejemplo.com/caja.png")
                 )
             }
@@ -263,6 +264,8 @@ class MedicamentosRepositoryImplTest {
 
         assertEquals("Alivia el dolor leve y la fiebre de forma temporal.", resultado.paraQueSirve)
         assertTrue(resultado.paraQueSirveIA)
+        assertEquals("Via oral cada 8 horas; sigue la indicacion de tu medico.", resultado.comoTomar)
+        assertTrue(resultado.comoTomarIA)
         assertEquals(listOf("https://ejemplo.com/caja.png"), resultado.imagenes)
         assertEquals("ACETAMINOFEN", resultado.principiosActivos.single())
         assertEquals("No disponible", resultado.registroInvima)
@@ -283,6 +286,8 @@ class MedicamentosRepositoryImplTest {
 
         assertEquals("PARACETAMOL", resultado.paraQueSirve)
         assertEquals(false, resultado.paraQueSirveIA)
+        assertEquals("No especificado", resultado.comoTomar)
+        assertEquals(false, resultado.comoTomarIA)
         assertTrue(resultado.imagenes.isEmpty())
     }
 

@@ -174,6 +174,8 @@ class MedicamentosRepositoryImpl(
                 ventaLibre = ventaLibreDiferido.await(),
                 paraQueSirve = ficha.paraQueSirve ?: base.paraQueSirve,
                 paraQueSirveIA = ficha.paraQueSirve != null,
+                comoTomar = ficha.comoTomar ?: base.comoTomar,
+                comoTomarIA = ficha.comoTomar != null,
                 imagenes = ficha.imagenes
             )
         }
